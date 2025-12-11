@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Földrajzi fokhálózat gyakorlása 2.</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1.8em;
+        }
+
+        .info {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        .level-info {
+            text-align: center;
+            color: #3498db;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .progress {
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 10px;
+            min-height: 30px;
+        }
+
+        .map-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        #polarMap {
+            border: 2px solid #34495e;
+            border-radius: 50%;
+            background: #f8f9fa;
+            cursor: crosshair;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Mobil optimalizálás */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 15px;
+                margin: 0 auto;
+            }
+            
+            h1 {
+                font-size: 1.4em;
+            }
+            
+            .welcome-text {
+                font-size: 1em;
+                padding: 15px;
+            }
+            
+            #polarMap {
+                width: 100%;
+                max-width: 350px;
+                height: auto;
+            }
+            
+            .answers {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            
+            .answer-btn {
+                padding: 12px 15px;
+                font-size: 0.9em;
+            }
+            
+            .coordinate-display {
+                font-size: 1.2em;
+                padding: 10px;
+            }
+            
+            .question {
+                font-size: 1.1em;
+            }
+            
+            .start-btn, .next-btn, .restart-btn, .level-btn {
+                padding: 10px 20px;
+                font-size: 1em;
+            }
+            
+            .certificate-form {
+                padding: 15px;
+            }
+            
+            .form-group input {
+                max-width: 100%;
+            }
+        }
+
+        .question {
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .coordinate-display {
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #8e44ad;
+            background: linear-gradient(135deg, #f8f9fa, #ecf0f1);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #bdc3c7;
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .answer-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .answer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .answer-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .answer-btn.correct {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            animation: correctPulse 0.6s ease;
+        }
+
+        .answer-btn.incorrect {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            animation: incorrectShake 0.6s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .feedback {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin: 15px 0;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback.correct {
+            color: #27ae60;
+        }
+
+        .feedback.incorrect {
+            color: #e74c3c;
+        }
+
+        .buttons-container {
+            text-align: center;
+            margin: 15px 0;
+            min-height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .next-btn, .start-btn, .restart-btn, .level-btn {
+            display: inline-block;
+            margin: 10px;
+            background: linear-gradient(135deg, #8e44ad, #9b59b6);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            font-size: 1.2em;
+            padding: 15px 30px;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+        }
+
+        .level-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #8e44ad, #9b59b6);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: inline-block;
+            margin: 10px;
+            text-decoration: none;
+        }
+
+        .next-btn:hover, .start-btn:hover, .restart-btn:hover, .level-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .welcome-screen, .level-results {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .welcome-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #2c3e50;
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa, #ecf0f1);
+            border-radius: 10px;
+            border: 2px solid #bdc3c7;
+        }
+
+        .final-score {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .score-excellent { color: #27ae60; }
+        .score-good { color: #f39c12; }
+        .score-poor { color: #e74c3c; }
+
+        .certificate-form {
+            background: linear-gradient(135deg, #f8f9fa, #ecf0f1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #bdc3c7;
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .form-group input {
+            width: 100%;
+            max-width: 300px;
+            padding: 10px;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .color-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .color-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: #2c3e50;
+            transform: scale(1.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .time-settings {
+            background: linear-gradient(135deg, #f8f9fa, #ecf0f1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #bdc3c7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Nyitóoldal -->
+        <div id="welcomeScreen" class="welcome-screen">
+            <h1>🧭 Földrajzi fokhálózat gyakorlása 2.</h1>
+            <div class="welcome-text">
+                Ez a program az égtájak, a földrajzi fokhálózat és a koordináták gyakorlását hivatott elősegíteni 🗺️.<br><br>
+                A poláris sztereografikus vetület a Földet az Északi-sark irányából ábrázolja. A szélességi és hosszúsági körök 10 fokonként kerültek feltüntetésre 🌍.<br><br>
+                A gyakorló anyag 3 szintből, szintenként 10 feladatból áll 🔢.<br><br>
+                Az összes szintet sikeresen teljesítők a játék végén a feladat elvégzését igazoló képet tölthetnek le 🏆.
+            </div>
+            <div class="buttons-container">
+                <button class="start-btn" onclick="startLevel1()">Kezdés - 1. szint</button>
+            </div>
+        </div>
+
+        <!-- Játék felület -->
+        <div id="gameScreen" class="hidden">
+            <h1>🧭 Földrajzi fokhálózat gyakorlása 2.</h1>
+            <div class="level-info" id="levelInfo">1. szint</div>
+            <div class="info" id="taskInfo">Határozd meg a piros pont koordinátáit!</div>
+            
+            <div class="progress" id="progress">0/10</div>
+            <div class="timer" id="timer"></div>
+            
+            <div class="map-container">
+                <canvas id="polarMap" width="500" height="500"></canvas>
+            </div>
+            
+            <div class="coordinate-display hidden" id="coordinateDisplay"></div>
+            <div class="question" id="question">Válaszd ki a helyes koordinátákat!</div>
+            
+            <div class="answers" id="answers">
+                <!-- Válaszgombok itt jelennek meg -->
+            </div>
+            
+            <div class="feedback" id="feedback"></div>
+            
+            <div class="buttons-container">
+                <button class="next-btn hidden" id="nextBtn">Következő feladat</button>
+            </div>
+        </div>
+
+        <!-- Szint eredmények -->
+        <div id="levelResults" class="level-results hidden">
+            <h2 id="levelResultTitle">Szint befejezve!</h2>
+            <div class="final-score" id="levelScore"></div>
+            <div id="levelMessage"></div>
+            
+            <!-- Időbeállítás a 2. szint után -->
+            <div id="timeSettings" class="time-settings hidden">
+                <h3>⏰ Időbeállítás a 3. szinthez</h3>
+                <p style="margin-bottom: 15px; line-height: 1.4;">
+                    Állítsd be, hogy a 3. szinten feladatonként hány másodpercet engedélyezel magadnak. 
+                    A feladat elvégzését igazoló képet 20 mp, vagy rövidebb időbeállításokkal lehet megszerezni.
+                </p>
+                <div class="form-group">
+                    <label for="timeSlider">Idő kérdésenként: <span id="timeValue">20</span> másodperc</label>
+                    <input type="range" id="timeSlider" min="5" max="60" step="5" value="20" 
+                           style="width: 100%; margin: 10px 0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9em; color: #666;">
+                        <span>5 mp</span>
+                        <span>60 mp</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Igazolás letöltése form -->
+            <div id="certificateForm" class="certificate-form hidden">
+                <h3>🏆 Igazolás letöltése</h3>
+                <div class="form-group">
+                    <label for="userName">Név:</label>
+                    <input type="text" id="userName" placeholder="Add meg a neved">
+                </div>
+                <div class="form-group">
+                    <label>Háttérszín választása:</label>
+                    <div class="color-options" id="colorOptions">
+                        <div class="color-option selected" style="background: linear-gradient(135deg, #3498db, #2980b9)" data-color="blue"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #27ae60, #2ecc71)" data-color="green"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #e74c3c, #c0392b)" data-color="red"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #f39c12, #e67e22)" data-color="orange"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #8e44ad, #9b59b6)" data-color="purple"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #e91e63, #ad1457)" data-color="pink"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #00bcd4, #0097a7)" data-color="cyan"></div>
+                        <div class="color-option" style="background: linear-gradient(135deg, #795548, #5d4037)" data-color="brown"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="buttons-container" id="levelButtons">
+                <button class="restart-btn" id="restartBtn">Szint újrakezdése</button>
+                <button class="level-btn hidden" id="nextLevelBtn">Következő szint</button>
+                <button class="level-btn hidden" id="timeSettingsBtn">3. szint megkezdése</button>
+                <button class="download-btn hidden" id="downloadBtn">Igazolás letöltése</button>
+                <button class="restart-btn hidden" id="backToLevel3Btn">Vissza a 3. szint elejére</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejtett canvas az igazolás generálásához -->
+    <canvas id="certificateCanvas" width="800" height="600" style="display: none;"></canvas>
+
+    <script>
+// ===== GLOBÁLIS VÁLTOZÓK =====
+let currentLevel = 1;
+let currentQuestion = 0;
+let correctAnswers = 0;
+let totalQuestions = 10;
+let usedCoordinates = [];
+let currentCorrectAnswer = null;
+let isAnswered = false;
+let gameTimer = null;
+let timeLeft = 0;
+let selectedColor = 'blue';
+let totalTimeUsed = 0;
+let questionStartTime = 0;
+let timePerQuestion = 20;
+
+// Canvas elemek
+let canvas = null;
+let ctx = null;
+
+// ===== KOORDINÁTA OSZTÁLY =====
+class PolarCoordinate {
+    constructor(lat, lon) {
+        this.lat = Math.max(30, Math.min(80, lat)); // 30-80 közé korlátozás (90° kizárva)
+        this.lon = lon; // -180 to 180
+    }
+
+    getDisplayText() {
+        const latDir = 'É.sz.'; // Mindig északi
+        const lonDir = this.lon >= 0 ? 'Ny.h.' : 'K.h.'; // JAVÍTVA: pozitív = nyugat, negatív = kelet
+        return `${latDir}: ${this.lat}°, ${lonDir}: ${Math.abs(this.lon)}°`;
+    }
+
+    // Poláris sztereografikus vetület koordinátái - JAVÍTOTT KELET-NYUGAT ORIENTÁCIÓ
+    getPolarX() {
+        const r = this.getRadius();
+        const angle = this.lon * Math.PI / 180; // Pozitív előjel: kelet jobbra, nyugat balra
+        return canvas.width / 2 + r * Math.sin(angle);
+    }
+
+    getPolarY() {
+        const r = this.getRadius();
+        const angle = this.lon * Math.PI / 180; // Pozitív előjel: kelet jobbra, nyugat balra
+        return canvas.height / 2 - r * Math.cos(angle);
+    }
+
+    getRadius() {
+        // Sztereografikus vetület sugara
+        const maxRadius = canvas.width / 2 - 30; // 30px margó
+        return maxRadius * (90 - this.lat) / 60; // 60° = 90° - 30°
+    }
+
+    getQuadrant() {
+        return this.lon >= 0 ? 'east' : 'west';
+    }
+}
+
+// ===== TÉRKÉP RAJZOLÁS =====
+function drawPolarMap() {
+    if (!canvas || !ctx) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const maxRadius = canvas.width / 2 - 30;
+    
+    // Háttér
+    ctx.fillStyle = '#f0f8ff';
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, maxRadius, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Szélességi körök (koncentrikus körök)
+    ctx.strokeStyle = '#7fb3d3';
+    ctx.lineWidth = 1;
+    
+    for (let lat = 40; lat <= 80; lat += 10) {
+        const radius = maxRadius * (90 - lat) / 60;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+        ctx.stroke();
+    }
+
+    // Hosszúsági körök (sugárirányú vonalak) - 10 fokonként, JAVÍTOTT ORIENTÁCIÓ
+    for (let lon = -180; lon < 180; lon += 10) {
+        const angle = lon * Math.PI / 180; // Pozitív előjel: kelet jobbra, nyugat balra
+        const x = centerX + maxRadius * Math.sin(angle);
+        const y = centerY - maxRadius * Math.cos(angle);
+        
+        if (lon === 0 || lon === 180) {
+            // Greenwich meridián és 180° meridián vastagabban
+            ctx.strokeStyle = '#2980b9';
+            ctx.lineWidth = 3;
+        } else {
+            ctx.strokeStyle = '#7fb3d3';
+            ctx.lineWidth = 1;
+        }
+        
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+    }
+
+    // "0°" felirat a Greenwich meridiánra
+    ctx.fillStyle = '#2980b9';
+    ctx.font = 'bold 16px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('0°', centerX, centerY - maxRadius - 10);
+    
+    // "180°" felirat a 180° meridiánra
+    ctx.fillText('180°', centerX, centerY + maxRadius + 25);
+}
+
+// ===== PONT RAJZOLÁS =====
+function drawPolarPoint(coordinate, color = '#e74c3c') {
+    if (!ctx || !canvas || !coordinate) return;
+    
+    const x = coordinate.getPolarX();
+    const y = coordinate.getPolarY();
+    
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    // Fehér körvonal a jobb láthatóságért
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+// ===== KOORDINÁTA GENERÁLÁS =====
+function generateRandomPolarCoordinate() {
+    // Az első szint esetén kizárjuk a 90°-ot (északi sarkok)
+    const latOptions = currentLevel === 1 ? [30, 40, 50, 60, 70, 80] : [30, 40, 50, 60, 70, 80, 90];
+    const lat = latOptions[Math.floor(Math.random() * latOptions.length)];
+    const lon = (Math.floor(Math.random() * 36) - 18) * 10; // -180 to 170, 10-nel osztható
+    
+    const coordinate = new PolarCoordinate(lat, lon);
+    
+    // Ellenőrizzük, hogy nem használtuk-e már ezt a koordinátát
+    const isAlreadyUsed = usedCoordinates.some(coord => 
+        coord.lat === coordinate.lat && coord.lon === coordinate.lon);
+    
+    if (!isAlreadyUsed || usedCoordinates.length >= 70) { // Ha túl sok használt koordináta, engedjük át
+        usedCoordinates.push(coordinate);
+        return coordinate;
+    }
+    
+    // Ha már használva volt, próbáljunk újat
+    return generateRandomPolarCoordinate();
+}
+
+// ===== VÁLASZLEHETŐSÉGEK GENERÁLÁSA =====
+function generatePolarAnswers(correctCoordinate) {
+    const answers = [];
+    
+    // Először hozzáadjuk a helyes választ
+    answers.push(correctCoordinate);
+    
+    if (currentLevel === 1) {
+        // Az első szinten 2 kelet, 2 nyugat
+        let currentEastCount = correctCoordinate.lon < 0 ? 1 : 0;
+        let currentWestCount = correctCoordinate.lon >= 0 ? 1 : 0;
+        
+        // Keleti koordináták generálása
+        while (currentEastCount < 2) {
+            const latOptions = [30, 40, 50, 60, 70, 80];
+            const lat = latOptions[Math.floor(Math.random() * latOptions.length)];
+            const lon = (Math.floor(Math.random() * 18) + 1) * -10; // -10 to -180 (keleti)
+            
+            const coordinate = new PolarCoordinate(lat, lon);
+            
+            if (!answers.some(ans => ans.getDisplayText() === coordinate.getDisplayText())) {
+                answers.push(coordinate);
+                currentEastCount++;
+            }
+        }
+        
+        // Nyugati koordináták generálása
+        while (currentWestCount < 2) {
+            const latOptions = [30, 40, 50, 60, 70, 80];
+            const lat = latOptions[Math.floor(Math.random() * latOptions.length)];
+            const lon = (Math.floor(Math.random() * 18)) * 10; // 0 to 170 (nyugati)
+            
+            const coordinate = new PolarCoordinate(lat, lon);
+            
+            if (!answers.some(ans => ans.getDisplayText() === coordinate.getDisplayText())) {
+                answers.push(coordinate);
+                currentWestCount++;
+            }
+        }
+    } else {
+        // További szinteken normál generálás
+        while (answers.length < 4) {
+            const latOptions = [30, 40, 50, 60, 70, 80];
+            const lat = latOptions[Math.floor(Math.random() * latOptions.length)];
+            const lon = (Math.floor(Math.random() * 36) - 18) * 10; // -180 to 170
+            
+            const coordinate = new PolarCoordinate(lat, lon);
+            
+            if (!answers.some(ans => ans.getDisplayText() === coordinate.getDisplayText())) {
+                answers.push(coordinate);
+            }
+        }
+    }
+    
+    // Válaszok összekeverése
+    for (let i = answers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [answers[i], answers[j]] = [answers[j], answers[i]];
+    }
+    
+    return answers;
+}
+
+// ===== VÁLASZGOMBOK MEGJELENÍTÉSE =====
+function displayAnswers(answers) {
+    const answersDiv = document.getElementById('answers');
+    if (!answersDiv || !answers || answers.length === 0) {
+        return;
+    }
+    
+    answersDiv.innerHTML = '';
+    
+    answers.forEach((answer, index) => {
+        const button = document.createElement('button');
+        button.className = 'answer-btn';
+        button.textContent = answer.getDisplayText();
+        button.onclick = () => selectAnswer(answer, button);
+        answersDiv.appendChild(button);
+    });
+}
+
+// ===== VÁLASZ KIVÁLASZTÁSA =====
+function selectAnswer(selectedAnswer, buttonElement) {
+    if (isAnswered || !currentCorrectAnswer) return;
+    
+    // Timer leállítása ha fut és idő számolása a 3. szinten
+    if (gameTimer) {
+        clearInterval(gameTimer);
+        gameTimer = null;
+        
+        if (currentLevel === 3) {
+            const timeUsedForThisQuestion = Date.now() - questionStartTime;
+            totalTimeUsed += timeUsedForThisQuestion;
+        }
+    }
+    
+    isAnswered = true;
+    const feedbackDiv = document.getElementById('feedback');
+    const allButtons = document.querySelectorAll('.answer-btn');
+    
+    // Összes gomb letiltása
+    allButtons.forEach(btn => btn.disabled = true);
+    
+    if (selectedAnswer.getDisplayText() === currentCorrectAnswer.getDisplayText()) {
+        // Helyes válasz
+        correctAnswers++;
+        buttonElement.classList.add('correct');
+        feedbackDiv.textContent = 'Helyes! 🎉';
+        feedbackDiv.className = 'feedback correct';
+    } else {
+        // Helytelen válasz
+        buttonElement.classList.add('incorrect');
+        feedbackDiv.textContent = `Helytelen! A helyes válasz: ${currentCorrectAnswer.getDisplayText()}`;
+        feedbackDiv.className = 'feedback incorrect';
+        
+        // Jelöljük meg a helyes választ zöld színnel
+        allButtons.forEach(btn => {
+            if (btn.textContent === currentCorrectAnswer.getDisplayText()) {
+                btn.classList.add('correct');
+            }
+        });
+        
+        // Mutassuk meg a helyes pontot zöld színnel is
+        drawPolarPoint(currentCorrectAnswer, '#27ae60');
+    }
+    
+    // Frissítjük a számlálót
+    updateProgress();
+    
+    // Következő gomb megjelenítése
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.style.display = 'inline-block';
+    nextBtn.classList.remove('hidden');
+    
+    if (currentQuestion >= totalQuestions) {
+        nextBtn.textContent = 'Eredmények megtekintése';
+    }
+}
+
+// ===== CANVAS KATTINTÁS KEZELÉSE (2. ÉS 3. SZINT) =====
+function handleCanvasClick(event) {
+    if (currentLevel < 2 || isAnswered || !currentCorrectAnswer) return;
+    
+    // Timer leállítása ha fut és idő számolása a 3. szinten
+    if (gameTimer) {
+        clearInterval(gameTimer);
+        gameTimer = null;
+        
+        if (currentLevel === 3) {
+            const timeUsedForThisQuestion = Date.now() - questionStartTime;
+            totalTimeUsed += timeUsedForThisQuestion;
+        }
+    }
+    
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    
+    const clickX = (event.clientX - rect.left) * scaleX;
+    const clickY = (event.clientY - rect.top) * scaleY;
+    
+    // Középponttól való távolság és szög számítása
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const dx = clickX - centerX;
+    const dy = clickY - centerY;
+    const clickRadius = Math.sqrt(dx * dx + dy * dy);
+    const maxRadius = canvas.width / 2 - 30;
+    
+    // Ellenőrizzük, hogy a kattintás a térkép területén belül van-e
+    if (clickRadius > maxRadius) return;
+    
+    // Szélességi fok számítása a sugárból
+    const clickedLat = 90 - (clickRadius / maxRadius) * 60; // 60° = 90° - 30°
+    let gridLat = Math.round(clickedLat / 10) * 10;
+    gridLat = Math.max(30, Math.min(80, gridLat)); // 80°-ra korlátozva, nem 90°-ra
+    
+    // Hosszúsági fok számítása a szögből - AZ ELSŐ SZINTTEL KONZISZTENS ORIENTÁCIÓ
+    let angle = Math.atan2(dx, -dy) * 180 / Math.PI; // POZITÍV dx: nyugat jobbra, kelet balra
+    if (angle < 0) angle += 360;
+    angle = (angle + 180) % 360 - 180; // -180 to 180 tartományba
+    
+    const gridLon = Math.round(angle / 10) * 10;
+    
+    const clickedCoordinate = new PolarCoordinate(gridLat, gridLon);
+    
+    isAnswered = true;
+    const feedbackDiv = document.getElementById('feedback');
+    
+    // Speciális kezelés a 180°/-180° meridián esetére
+    let isCorrect = false;
+    if (clickedCoordinate.getDisplayText() === currentCorrectAnswer.getDisplayText()) {
+        isCorrect = true;
+    } else if ((Math.abs(gridLon) === 180 && Math.abs(currentCorrectAnswer.lon) === 180) && gridLat === currentCorrectAnswer.lat) {
+        // Ha mindkettő 180° meridián (akár +180, akár -180) és ugyanaz a szélességi fok
+        isCorrect = true;
+    }
+    
+    if (isCorrect) {
+        // Helyes válasz
+        correctAnswers++;
+        drawPolarPoint(clickedCoordinate, '#27ae60');
+        feedbackDiv.textContent = 'Helyes! 🎉';
+        feedbackDiv.className = 'feedback correct';
+    } else {
+        // Helytelen válasz
+        drawPolarPoint(clickedCoordinate, '#e74c3c');
+        drawPolarPoint(currentCorrectAnswer, '#27ae60');
+        feedbackDiv.textContent = 'Helytelen!';
+        feedbackDiv.className = 'feedback incorrect';
+    }
+    
+    // Frissítjük a számlálót
+    updateProgress();
+    
+    // Következő gomb megjelenítése
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.style.display = 'inline-block';
+    nextBtn.classList.remove('hidden');
+    
+    if (currentQuestion >= totalQuestions) {
+        nextBtn.textContent = 'Eredmények megtekintése';
+    }
+}
+
+// ===== TIMER FUNKCIÓK =====
+function startTimer() {
+    if (currentLevel !== 3) return;
+    
+    timeLeft = timePerQuestion;
+    questionStartTime = Date.now();
+    updateTimerDisplay();
+    
+    gameTimer = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        
+        if (timeLeft <= 0) {
+            clearInterval(gameTimer);
+            gameTimer = null;
+            handleTimeOut();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const timerDiv = document.getElementById('timer');
+    if (currentLevel === 3) {
+        timerDiv.textContent = `⏰ ${timeLeft} másodperc`;
+        timerDiv.style.color = timeLeft <= 3 ? '#e74c3c' : '#f39c12';
+    } else {
+        timerDiv.textContent = '';
+    }
+}
+
+function handleTimeOut() {
+    if (isAnswered || !currentCorrectAnswer) return;
+    
+    // 3. szinten számoljuk az elhasznált időt
+    if (currentLevel === 3) {
+        const timeUsedForThisQuestion = Date.now() - questionStartTime;
+        totalTimeUsed += timeUsedForThisQuestion;
+    }
+    
+    isAnswered = true;
+    const feedbackDiv = document.getElementById('feedback');
+    
+    // Időtúllépés esetén helytelen válasz
+    drawPolarPoint(currentCorrectAnswer, '#27ae60');
+    feedbackDiv.textContent = 'Lejárt az idő!';
+    feedbackDiv.className = 'feedback incorrect';
+    
+    // Frissítjük a számlálót
+    updateProgress();
+    
+    // Következő gomb megjelenítése
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.style.display = 'inline-block';
+    nextBtn.classList.remove('hidden');
+    
+    if (currentQuestion >= totalQuestions) {
+        nextBtn.textContent = 'Eredmények megtekintése';
+    }
+}
+
+// ===== KÖVETKEZŐ KÉRDÉS =====
+function nextQuestion() {
+    if (currentQuestion >= totalQuestions) {
+        showLevelResults();
+        return;
+    }
+    
+    isAnswered = false;
+    
+    // UI reset
+    const nextBtn = document.getElementById('nextBtn');
+    if (nextBtn) {
+        nextBtn.style.display = 'none';
+        nextBtn.classList.add('hidden');
+        nextBtn.textContent = 'Következő feladat';
+    }
+    
+    const feedbackDiv = document.getElementById('feedback');
+    if (feedbackDiv) {
+        feedbackDiv.textContent = '';
+        feedbackDiv.className = 'feedback';
+    }
+    
+    // Timer törlése
+    if (gameTimer) {
+        clearInterval(gameTimer);
+        gameTimer = null;
+    }
+    
+    // Új koordináta generálása
+    currentCorrectAnswer = generateRandomPolarCoordinate();
+    
+    if (!currentCorrectAnswer) {
+        console.error('Failed to generate coordinate');
+        return;
+    }
+    
+    // Szint specifikus beállítások
+    const answersDiv = document.getElementById('answers');
+    const coordinateDisplay = document.getElementById('coordinateDisplay');
+    
+    if (!answersDiv || !coordinateDisplay) {
+        return;
+    }
+    
+    if (currentLevel === 1) {
+        // 1. szint: válaszgombok
+        answersDiv.classList.remove('hidden');
+        coordinateDisplay.classList.add('hidden');
+        if (canvas) canvas.style.cursor = 'default';
+        
+        // Térkép újrarajzolása az új ponttal
+        drawPolarMap();
+        drawPolarPoint(currentCorrectAnswer);
+        
+        // Válaszlehetőségek generálása és megjelenítése
+        const answers = generatePolarAnswers(currentCorrectAnswer);
+        if (answers && answers.length > 0) {
+            displayAnswers(answers);
+        }
+        
+    } else {
+        // 2. és 3. szint: kattintás a térképre
+        answersDiv.classList.add('hidden');
+        coordinateDisplay.classList.remove('hidden');
+        if (canvas) canvas.style.cursor = 'crosshair';
+        
+        // Koordináta megjelenítése
+        coordinateDisplay.textContent = currentCorrectAnswer.getDisplayText();
+        
+        // Térkép újrarajzolása pont nélkül
+        drawPolarMap();
+        
+        // Timer indítása 3. szinten
+        if (currentLevel === 3) {
+            startTimer();
+        }
+    }
+    
+    currentQuestion++;
+    updateProgress();
+}
+
+// ===== SZÁMLÁLÓ FRISSÍTÉSE =====
+function updateProgress() {
+    document.getElementById('progress').textContent = `${correctAnswers}/${currentQuestion}`;
+}
+
+// ===== SZINT EREDMÉNYEK =====
+function showLevelResults() {
+    // Játék felület elrejtése
+    document.getElementById('gameScreen').classList.add('hidden');
+    
+    // Eredmények megjelenítése
+    const resultsDiv = document.getElementById('levelResults');
+    const titleDiv = document.getElementById('levelResultTitle');
+    const scoreDiv = document.getElementById('levelScore');
+    const messageDiv = document.getElementById('levelMessage');
+    const timeSettings = document.getElementById('timeSettings');
+    const certificateForm = document.getElementById('certificateForm');
+    const restartBtn = document.getElementById('restartBtn');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const timeSettingsBtn = document.getElementById('timeSettingsBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const backToLevel3Btn = document.getElementById('backToLevel3Btn');
+    
+    titleDiv.textContent = `${currentLevel}. szint befejezve!`;
+    scoreDiv.textContent = `${correctAnswers}/${totalQuestions}`;
+    
+    const isPerfect = correctAnswers === totalQuestions;
+    
+    let message = '';
+    let scoreClass = '';
+    
+    if (isPerfect) {
+        message = 'Hibátlan teljesítmény! Gratulálunk!';
+        scoreClass = 'score-excellent';
+    } else {
+        message = 'Sajnos voltak hibák. Próbáld újra!';
+        scoreClass = 'score-poor';
+    }
+    
+    scoreDiv.className = `final-score ${scoreClass}`;
+    messageDiv.textContent = message;
+    
+    // Minden elem elrejtése először
+    timeSettings.classList.add('hidden');
+    certificateForm.classList.add('hidden');
+    restartBtn.classList.add('hidden');
+    nextLevelBtn.classList.add('hidden');
+    timeSettingsBtn.classList.add('hidden');
+    downloadBtn.classList.add('hidden');
+    backToLevel3Btn.classList.add('hidden');
+    
+    // Gombok beállítása
+    restartBtn.onclick = () => restartLevel();
+    timeSettingsBtn.onclick = () => startLevel3WithTimeSettings();
+    backToLevel3Btn.onclick = () => showTimeSettings();
+    
+    if (isPerfect) {
+        if (currentLevel === 1) {
+            // 1. szint: következő szint
+            nextLevelBtn.classList.remove('hidden');
+            nextLevelBtn.onclick = () => startNextLevel();
+            restartBtn.classList.remove('hidden');
+            
+        } else if (currentLevel === 2) {
+            // 2. szint befejezve: időbeállítás megjelenítése
+            timeSettings.classList.remove('hidden');
+            timeSettingsBtn.classList.remove('hidden');
+            restartBtn.classList.remove('hidden');
+            
+        } else if (currentLevel === 3) {
+            // 3. szint befejezve
+            if (timePerQuestion <= 20) {
+                // 20 mp vagy kevesebb: igazolás letöltése
+                certificateForm.classList.remove('hidden');
+                downloadBtn.classList.remove('hidden');
+                downloadBtn.onclick = () => downloadCertificate();
+            } else {
+                // Több mint 20 mp: gratulálás, de nincs igazolás
+                message = 'Hibátlan teljesítmény! Gratulálunk!\nAz igazolás megszerzéséhez próbáld meg 20 másodperc, vagy rövidebb idővel!';
+                messageDiv.innerHTML = message.replace('\n', '<br>');
+                backToLevel3Btn.classList.remove('hidden');
+            }
+        }
+    } else {
+        // Nem hibátlan
+        if (currentLevel === 3 && timePerQuestion > 20) {
+            // 3. szint, hosszú idő, nem hibátlan: vissza az időbeállításhoz
+            backToLevel3Btn.classList.remove('hidden');
+        } else {
+            // Normál újrakezdés
+            restartBtn.classList.remove('hidden');
+        }
+    }
+    
+    resultsDiv.classList.remove('hidden');
+}
+
+// ===== IDŐBEÁLLÍTÁS FUNKCIÓK =====
+function showTimeSettings() {
+    // Eredmények elrejtése, időbeállítás megjelenítése
+    document.getElementById('levelResults').classList.add('hidden');
+    document.getElementById('levelResults').classList.remove('hidden');
+    
+    // Időbeállítás megjelenítése
+    const timeSettings = document.getElementById('timeSettings');
+    timeSettings.classList.remove('hidden');
+    
+    // Minden más elem elrejtése
+    document.getElementById('certificateForm').classList.add('hidden');
+    document.getElementById('restartBtn').classList.add('hidden');
+    document.getElementById('nextLevelBtn').classList.add('hidden');
+    document.getElementById('downloadBtn').classList.add('hidden');
+    document.getElementById('backToLevel3Btn').classList.add('hidden');
+    
+    // Időbeállítás gomb megjelenítése
+    const timeSettingsBtn = document.getElementById('timeSettingsBtn');
+    timeSettingsBtn.classList.remove('hidden');
+    timeSettingsBtn.textContent = '3. szint megkezdése';
+}
+
+function startLevel3WithTimeSettings() {
+    currentLevel = 3;
+    startLevel();
+}
+
+// ===== SZINT INDÍTÁS ÉS ÚJRAKEZDÉS =====
+function startLevel1() {
+    currentLevel = 1;
+    startLevel();
+}
+
+function startNextLevel() {
+    if (currentLevel === 2) {
+        // 2. szintről a 3.-ra: időbeállítás megjelenítése
+        showTimeSettings();
+    } else {
+        currentLevel++;
+        startLevel();
+    }
+}
+
+function startLevel() {
+    // Változók inicializálása
+    currentQuestion = 0;
+    correctAnswers = 0;
+    usedCoordinates = [];
+    isAnswered = false;
+    totalTimeUsed = 0;
+    
+    if (gameTimer) {
+        clearInterval(gameTimer);
+        gameTimer = null;
+    }
+    
+    // UI elemek ellenőrzése
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const levelResults = document.getElementById('levelResults');
+    const gameScreen = document.getElementById('gameScreen');
+    
+    if (!welcomeScreen || !levelResults || !gameScreen) {
+        return;
+    }
+    
+    // UI elemek beállítása
+    welcomeScreen.classList.add('hidden');
+    levelResults.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    
+    // Szint információk frissítése
+    const levelInfo = document.getElementById('levelInfo');
+    if (levelInfo) {
+        levelInfo.textContent = `${currentLevel}. szint`;
+    }
+    
+    // Szint specifikus beállítások
+    const taskInfo = document.getElementById('taskInfo');
+    const questionDiv = document.getElementById('question');
+    
+    if (taskInfo && questionDiv) {
+        if (currentLevel === 1) {
+            taskInfo.textContent = 'Határozd meg a piros pont koordinátáit!';
+            questionDiv.textContent = 'Válaszd ki a helyes koordinátákat!';
+            if (canvas) {
+                canvas.removeEventListener('click', handleCanvasClick);
+            }
+        } else {
+            taskInfo.textContent = 'Kattints a megadott koordinátáknak megfelelő helyre a térképen!';
+            questionDiv.textContent = '';
+            if (canvas) {
+                canvas.addEventListener('click', handleCanvasClick);
+            }
+        }
+    }
+    
+    // Next button event listener hozzáadása
+    const nextBtn = document.getElementById('nextBtn');
+    if (nextBtn) {
+        nextBtn.onclick = nextQuestion;
+    }
+    
+    // Első kérdés indítása
+    nextQuestion();
+}
+
+function restartLevel() {
+    startLevel();
+}
+
+// ===== IGAZOLÁS LETÖLTÉSE =====
+function setupColorSelection() {
+    const colorOptions = document.querySelectorAll('.color-option');
+    colorOptions.forEach(option => {
+        option.addEventListener('click', () => {
+            colorOptions.forEach(opt => opt.classList.remove('selected'));
+            option.classList.add('selected');
+            selectedColor = option.dataset.color;
+        });
+    });
+}
+
+function downloadCertificate() {
+    const userName = document.getElementById('userName').value.trim();
+    if (!userName) {
+        alert('Kérjük, add meg a neved!');
+        return;
+    }
+    
+    generateCertificate(userName, selectedColor);
+    
+    // A letöltés után módosítjuk a gombot
+    const downloadBtn = document.getElementById('downloadBtn');
+    downloadBtn.textContent = 'Vissza az elejére';
+    downloadBtn.onclick = () => {
+        // Visszatérés a kezdőlapra
+        document.getElementById('levelResults').classList.add('hidden');
+        document.getElementById('welcomeScreen').classList.remove('hidden');
+    };
+}
+
+function generateCertificate(name, color) {
+    const certificateCanvas = document.getElementById('certificateCanvas');
+    const certCtx = certificateCanvas.getContext('2d');
+    
+    // Háttérszín beállítása - eredeti színek visszaállítása
+    const colorGradients = {
+        blue: ['#3498db', '#2980b9'],
+        green: ['#27ae60', '#2ecc71'],
+        red: ['#e74c3c', '#c0392b'],
+        orange: ['#f39c12', '#e67e22'],
+        purple: ['#8e44ad', '#9b59b6'],
+        pink: ['#e91e63', '#ad1457'],
+        cyan: ['#00bcd4', '#0097a7'],
+        brown: ['#795548', '#5d4037']
+    };
+    
+    const gradient = certCtx.createLinearGradient(0, 0, certificateCanvas.width, certificateCanvas.height);
+    gradient.addColorStop(0, colorGradients[color][0]);
+    gradient.addColorStop(1, colorGradients[color][1]);
+    
+    certCtx.fillStyle = gradient;
+    certCtx.fillRect(0, 0, certificateCanvas.width, certificateCanvas.height);
+    
+    // Poláris vetület rajzolása a háttérbe - teljes képet kitöltve
+    const centerX = certificateCanvas.width / 2;
+    const centerY = certificateCanvas.height / 2;
+    const maxRadius = Math.max(certificateCanvas.width, certificateCanvas.height) * 0.8;
+    
+    // Szélességi körök (koncentrikus körök) - fehér vonalakkal
+    certCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    certCtx.lineWidth = 1;
+    
+    for (let lat = 20; lat <= 90; lat += 5) {
+        const radius = maxRadius * (90 - lat) / 70;
+        if (radius > 0) {
+            certCtx.beginPath();
+            certCtx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            certCtx.stroke();
+        }
+    }
+
+    // Hosszúsági körök (sugárirányú vonalak) - fehér vonalakkal
+    for (let lon = -180; lon < 180; lon += 5) {
+        const angle = lon * Math.PI / 180;
+        const x = centerX + maxRadius * Math.sin(angle);
+        const y = centerY - maxRadius * Math.cos(angle);
+        
+        if (lon === 0 || lon === 180) {
+            certCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            certCtx.lineWidth = 1.5;
+        } else if (lon % 10 === 0) {
+            certCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            certCtx.lineWidth = 1;
+        } else {
+            certCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            certCtx.lineWidth = 0.8;
+        }
+        
+        certCtx.beginPath();
+        certCtx.moveTo(centerX, centerY);
+        certCtx.lineTo(x, y);
+        certCtx.stroke();
+    }
+    
+    // Fehér keret
+    certCtx.strokeStyle = 'white';
+    certCtx.lineWidth = 6;
+    certCtx.strokeRect(15, 15, certificateCanvas.width - 30, certificateCanvas.height - 30);
+    
+    // Cím "IGAZOLÁS" trófeákkal
+    certCtx.fillStyle = 'white';
+    certCtx.font = 'bold 48px Arial';
+    certCtx.textAlign = 'center';
+    certCtx.fillText('🏆 IGAZOLÁS 🏆', certificateCanvas.width / 2, 90);
+    
+    // Név
+    certCtx.font = 'bold 36px Arial';
+    certCtx.fillText(name, certificateCanvas.width / 2, 160);
+    
+    // Főszöveg - két sorban
+    certCtx.font = '28px Arial';
+    certCtx.fillText('A földrajzi fokhálózat 2. gyakorló feladatot', certificateCanvas.width / 2, 220);
+    certCtx.fillText('hibátlanul elvégezte.', certificateCanvas.width / 2, 260);
+    
+    // 3. szint esetén az idő megjelenítése
+    if (currentLevel === 3) {
+        const totalSeconds = Math.round(totalTimeUsed / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const timeString = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+        certCtx.font = '24px Arial';
+        certCtx.fillText(`A 3. szint megoldási ideje: ${timeString}`, certificateCanvas.width / 2, 320);
+        
+        // Ikonok külön sorban, megfelelő távolsággal
+        certCtx.font = '48px Arial';
+        certCtx.fillText('⏰ 🎯 🏆', certificateCanvas.width / 2, 380);
+    }
+    
+    // Dátum
+    const now = new Date();
+    const dateString = `${now.getFullYear()}.${(now.getMonth() + 1).toString().padStart(2, '0')}.${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+    
+    certCtx.font = '18px Arial';
+    certCtx.fillText(`Kiállítva: ${dateString}`, certificateCanvas.width / 2, currentLevel === 3 ? 480 : 420);
+    
+    // Letöltés
+    const link = document.createElement('a');
+    link.download = `Polaris_vetület_igazolás_${name.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+    link.href = certificateCanvas.toDataURL();
+    link.click();
+}
+
+// ===== TESZTELÉSI FUNKCIÓ =====
+function testCertificateDownload() {
+    // Szimulálunk egy hibátlan 3. szint befejezést 20 mp alatt
+    currentLevel = 3;
+    currentQuestion = 10;
+    correctAnswers = 10;
+    totalQuestions = 10;
+    timePerQuestion = 20;
+    totalTimeUsed = 120000; // 2 perc = 120000 ms
+    
+    // UI elemek elrejtése/megjelenítése
+    document.getElementById('welcomeScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('levelResults').classList.remove('hidden');
+    
+    // Eredmények megjelenítése
+    document.getElementById('levelResultTitle').textContent = '3. szint befejezve!';
+    document.getElementById('levelScore').textContent = '10/10';
+    document.getElementById('levelScore').className = 'final-score score-excellent';
+    document.getElementById('levelMessage').textContent = 'Hibátlan teljesítmény! Gratulálunk!';
+    
+    // Összes gomb elrejtése
+    document.getElementById('timeSettings').classList.add('hidden');
+    document.getElementById('restartBtn').classList.add('hidden');
+    document.getElementById('nextLevelBtn').classList.add('hidden');
+    document.getElementById('timeSettingsBtn').classList.add('hidden');
+    document.getElementById('backToLevel3Btn').classList.add('hidden');
+    
+    // Igazolás form és gomb megjelenítése
+    document.getElementById('certificateForm').classList.remove('hidden');
+    const downloadBtn = document.getElementById('downloadBtn');
+    downloadBtn.classList.remove('hidden');
+    downloadBtn.textContent = 'Igazolás letöltése'; // Alapértelmezett szöveg
+    downloadBtn.onclick = () => downloadCertificate(); // Alapértelmezett funkció
+    
+    console.log('Teszt aktiválva! Most tesztelheted a letöltés gombot.');
+}
+
+// Globális változóvá tesszük a teszteléshez
+window.testCertificateDownload = testCertificateDownload;
+
+// ===== INICIALIZÁLÁS =====
+document.addEventListener('DOMContentLoaded', function() {
+    // Canvas inicializálása
+    canvas = document.getElementById('polarMap');
+    if (canvas) {
+        ctx = canvas.getContext('2d');
+        drawPolarMap();
+    }
+    
+    // Időcsúszka kezelése
+    const timeSlider = document.getElementById('timeSlider');
+    const timeValue = document.getElementById('timeValue');
+    
+    if (timeSlider && timeValue) {
+        timeSlider.addEventListener('input', function() {
+            timePerQuestion = parseInt(this.value);
+            timeValue.textContent = timePerQuestion;
+        });
+    }
+    
+    // Színválasztó beállítása
+    setupColorSelection();
+});
+    </script>
+</body>
+</html>
